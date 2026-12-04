@@ -15,7 +15,7 @@ The CSV, existing examples, theory, environment, sibling `todo.md`, and cloned r
 
 ## Task checklist
 
-- [ ] EDA-01: implement and execute descriptive EDA, document reproduction, verify outputs and close with a local work-unit commit.
+- [x] EDA-01: implement and execute descriptive EDA, document reproduction, verify outputs and close with a local work-unit commit.
 
 Route: delegated direct. Trigger: notebook preparation requires reading examples, code and explanatory cells; execution helper adds a second non-trivial file. One writer owns all implementation.
 
@@ -62,6 +62,6 @@ TDD: no repository-specific mode configured was established; do not infer one. T
 - Receipt-driven development: off, decided by global preference. Do not enable or start native review.
 - Native risk assessment: high/unassessable because the initial candidate consists of untracked files. No review lifecycle was started because RDD is off. Writer self-verification, parent spot check and independent verification were completed instead.
 - Engram mirror: pending; memory writes previously failed due ambiguous workspace binding. Do not select unrelated projects or claim the mirror was saved.
-- Work-unit commit: pending. No push, PR or remote publication authorized.
+- Work-unit commit: `3fbb3e5` (`feat(eda): add executed credit card fraud analysis`), created after observed execution, parent spot check and independent verification. No push, PR or remote publication authorized.
 - Authored/source size: 326 lines across notebook cell source, helper, README and the task document at writer delivery; generated notebook outputs and metadata excluded. Subsequent verification notes add a small documentation-only delta, remaining under the planning forecast boundary.
-- Next step: create the local work-unit commit and record its identity. The checkbox remains open until commit evidence exists.
+- Next step: review the executed notebook with the user; decide duplicate handling and evaluation design before later modeling. No additional implementation is started automatically.
