@@ -16,7 +16,7 @@ The CSV, existing examples, theory, environment, sibling `todo.md`, and cloned r
 ## Task checklist
 
 - [x] EDA-01: implement and execute descriptive EDA, document reproduction, verify outputs and close with a local work-unit commit.
-- [ ] EDA-02: document the decision to retain duplicates in the sibling todo and explain every EDA table and figure in detailed, plain Spanish, preserving executed code and outputs.
+- [x] EDA-02: document the decision to retain duplicates in the sibling todo and explain every EDA table and figure in detailed, plain Spanish, preserving executed code and outputs.
 
 Route: delegated direct. Trigger: notebook preparation requires reading examples, code and explanatory cells; execution helper adds a second non-trivial file. One writer owns all implementation.
 
@@ -81,7 +81,7 @@ Forecast: approximately 100–180 additional authored explanation/documentation 
 
 Parent verification completed: `--check-only` passed with 7 code cells, 5 figures and unchanged CSV digest; comparison against HEAD proved that all complete executed code-cell dictionaries remain identical. The expanded Markdown and external duplicate note were read back. Native assessment returned medium (`executable_change` for the notebook container); RDD remains off, writer self-verification and the parent spot check are the applicable checks. No extra kernel execution was needed for narrative-only edits.
 
-EDA-02 changes measured by the writer: notebook source +63/-3, external todo +9/-1, and task document +21/-0 at handoff. The advisory cumulative estimate is approximately 430 authored lines before closing notes, excluding generated output. The user declined branch chaining and explicitly instructed direct-to-main work instead; this resolves the delivery decision as `exception-ok`. Implementation and verification are complete; EDA-02 remains unchecked only because its work-unit commit is pending. The external todo is saved outside the repository and will not be included in a repository commit unless its location is separately changed by the user.
+EDA-02 changes measured by the writer: notebook source +63/-3, external todo +9/-1, and task document +21/-0 at handoff. The advisory cumulative estimate is approximately 430 authored lines before closing notes, excluding generated output. The user declined branch chaining and explicitly instructed direct-to-main work instead; this resolves the delivery decision as `exception-ok`. Implementation and verification are complete; work-unit commit `c597270` (`docs(eda): explain findings and retain duplicate records`) records the repository changes on `main`. The external todo is saved outside the repository and is not included in that commit; its location was not changed.
 
 User workflow preference: continue this project directly on `main`; do not create additional branches unless the user changes this instruction. No push, pull request or remote publication is authorized.
 
