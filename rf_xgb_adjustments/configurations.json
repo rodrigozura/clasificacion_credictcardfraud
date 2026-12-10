@@ -1,0 +1,8 @@
+{
+  "rf_original_001": {"source_config_id": "random_forest_001", "overrides": {}},
+  "rf_300_001": {"source_config_id": "random_forest_001", "overrides": {"n_estimators": 300}},
+  "rf_300_depth20_leaf2_001": {"source_config_id": "random_forest_001", "overrides": {"n_estimators": 300, "max_depth": 20, "min_samples_leaf": 2}},
+  "xgb_original_001": {"source_config_id": "xgboost_001", "overrides": {}},
+  "xgb_300_lr005_001": {"source_config_id": "xgboost_001", "overrides": {"n_estimators": 300, "learning_rate": 0.05}},
+  "xgb_300_lr005_depth4_001": {"source_config_id": "xgboost_001", "overrides": {"n_estimators": 300, "learning_rate": 0.05, "max_depth": 4}}
+}
