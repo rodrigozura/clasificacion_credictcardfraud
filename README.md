@@ -149,46 +149,32 @@ Abra `http://127.0.0.1:5000/#/experiments/1`. Filtre por `tags.role = 'cv_summar
 
 ## Limpieza completa
 
-> **PELIGRO: la confirmación elimina físicamente** `artifacts/training` y `artifacts/rf_xgb_adjustments`, incluidos base MLflow, modelos, OOF, manifiestos, pruebas y punteros. No es la eliminación lógica de la interfaz. La herramienta se probó con carpetas temporales y tuvo revisión independiente; **no se ejecutó ningún respaldo ni borrado de tus corridas reales**. No copie el comando de borrado si solo quiere consultar el estado o ver el plan.
+> **PELIGRO: borrado irreversible.** Esta limpieza elimina físicamente resultados, modelos y archivos de evaluación final. No genera ningún ZIP ni otro respaldo automático. Con `--include-backups` también **elimina los respaldos existentes** en `backups/mlflow`.
 
-1. Detenga sus entrenamientos, interfaz y cualquier otro escritor de esos archivos. La herramienta no detiene procesos ni bloquea globalmente los escritores.
-2. Consulte `status` y el plan `reset` sin opciones. Un token incorrecto o una confirmación incompleta no borra datos.
-3. Si desea un respaldo separado, use `backup --stopped`: requiere espacio y puede tardar mucho. El reset confirmado **siempre crea su propio ZIP** en `backups/mlflow/` y verifica inventario y contenido antes de borrar. Ante un fallo de validación o respaldo se aborta antes de borrar.
-4. Solo si acepta perder los datos actuales, ejecute el último comando. Un fallo de permisos o una modificación concurrente durante el borrado puede dejar una limpieza parcial: no es atómica. Las protecciones rechazan enlaces y puntos de reanálisis, pero no eliminan todas las carreras de archivos.
+Los seis destinos son `artifacts/training`, `artifacts/rf_xgb_adjustments`, `artifacts/stage3_comparison`, `artifacts/full_pipeline`, `artifacts/final_test/runs` y `artifacts/final_test/recovery`. El séptimo destino, solo con `--include-backups`, es `backups/mlflow`.
 
-```powershell
-& $PY -m project_tools.mlflow_data status
-& $PY -m project_tools.mlflow_data reset
-```
+Conservo el código, notebooks, configuraciones, CSV de entrada, entorno, `artifacts/splits`, `artifacts/preparation` y los bytes de `artifacts/final_test/holdout_receipt.json`, si existe. Aunque se eliminen los archivos de resultados de test, un recibo consumido permanece consumido: esto no habilita otra evaluación por defecto ni vuelve independiente una repetición. Esta herramienta solo limpia; no entrena ni inicia el pipeline.
 
-```bash
-"$PY" -m project_tools.mlflow_data status
-"$PY" -m project_tools.mlflow_data reset
-```
-
-**Respaldo opcional sin borrar:** después de detener todos los escritores, elija únicamente el bloque de su sistema. El reset confirmado creará otro respaldo propio aunque ya exista uno.
+1. Detengo manualmente MLflow, los entrenamientos y cualquier otro escritor. `--stopped` es mi declaración de que están detenidos; la herramienta no busca ni detiene procesos. La operación no es atómica frente a escrituras concurrentes y un error de permisos puede dejar un borrado parcial.
+2. Reviso el plan sin modificar archivos:
 
 ```powershell
-& $PY -m project_tools.mlflow_data backup --stopped
+& $PY -m project_tools.clean_runs --include-backups
 ```
 
-```bash
-"$PY" -m project_tools.mlflow_data backup --stopped
-```
-
-**Borrado definitivo:** ejecute únicamente el bloque de su sistema si realmente quiere eliminar los dos árboles de resultados. `--stopped` declara que ya detuvo los escritores; no los detiene por usted. `DELETE_MLFLOW_DATA` es la confirmación explícita de borrado.
+3. Solo si acepto la pérdida irreversible, ejecuto el siguiente comando, que incluye los respaldos existentes:
 
 ```powershell
-& $PY -m project_tools.mlflow_data reset --confirm DELETE_MLFLOW_DATA --stopped
+& $PY -m project_tools.clean_runs --confirm DELETE_GENERATED_RUNS --stopped --include-backups
 ```
 
-```bash
-"$PY" -m project_tools.mlflow_data reset --confirm DELETE_MLFLOW_DATA --stopped
+En mi equipo, desde la raíz del proyecto, puedo ejecutar el borrado directamente con el entorno que ya existe:
+
+```powershell
+& "..\..\Parcial\.venv\Scripts\python.exe" -m project_tools.clean_runs --confirm DELETE_GENERATED_RUNS --stopped --include-backups
 ```
 
-El CSV externo, código, notebooks, configuraciones, separación y preparación no son objetivos del reset. Los informes, salidas de notebooks e inventarios conservados pasan a ser historia posiblemente desactualizada, no resultados nuevos, y no se limpian automáticamente. No borre solo SQLite ni use un borrado general de `artifacts`: quedaría información sin eliminar o se perderían otros archivos.
-
-Los ZIP permanecen fuera de los árboles borrados. Para restaurar, con todos los escritores detenidos, identifique el respaldo correcto e inspeccione sus rutas antes de extraerlo manualmente en la raíz; no sobrescriba ejecuciones nuevas. No existe aquí un restaurador automático verificado. Tras un reset, ejecute primero 04 y luego 05: el segundo utilizará el nuevo lote original, no el UUID antiguo. Regenere EDA, separación y preparación si faltan o cambiaron sus entradas.
+Para conservar los respaldos, omito `--include-backups` tanto en el plan como en el borrado. El módulo anterior `project_tools.mlflow_data` sigue disponible para sus operaciones originales, pero no es la limpieza completa descrita aquí.
 
 ## Estructura
 
@@ -246,6 +232,7 @@ creditcardfraud/
 | `rf_xgb_adjustments/production.py` | Valida las referencias originales y coordina las seis configuraciones y sus auditorías. |
 | `rf_xgb_adjustments/training.py` | Crea Random Forest o XGBoost y realiza el entrenamiento y la validación de cada fold. |
 | `rf_xgb_adjustments/tracking.py` | Vincula esos entrenamientos con los runs y guarda sus modelos y métricas. |
+| `project_tools/clean_runs.py` | Planifica y elimina los resultados generados expl?citamente seleccionados. |
 | `project_tools/mlflow_data.py` | Consulta el estado, respalda o reinicia los datos locales de MLflow con controles de seguridad. |
 | `tests/`, `rf_xgb_adjustments/tests/` y `project_tools/tests/` | Verifican el flujo general, los ajustes y la limpieza, respectivamente. Las pruebas de borrado usan carpetas temporales. |
 | `docs/` | Contiene guías e informes locales; no se incluye al clonar el repositorio. |
