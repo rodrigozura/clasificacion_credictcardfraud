@@ -35,6 +35,12 @@ def capture_sources(root):
         if not files:
             raise ValueError(f'No Python sources in {source_dir}')
         required.extend(files)
+    reproduction = root / 'project_tools/reproduction'
+    if reproduction.exists():
+        files = list(reproduction.rglob('*.py'))
+        if not files:
+            raise ValueError(f'No Python sources in {reproduction}')
+        required.extend(files)
     entry = root / 'project_tools/run_all_stages.py'
     if entry.exists():
         required.append(entry)

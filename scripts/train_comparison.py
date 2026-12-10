@@ -178,7 +178,25 @@ def _matrix_plot(matrix, path, title):
     plt.close(fig)
 
 
-def run_comparison(data, indices, training_root, configurations, provenance, publish_latest=True):
+def run_comparison(data, indices, training_root, configurations, provenance, publish_latest=True,
+                   progress_callback=None):
+    from project_tools.reproduction.progress import configuration
+
+    def configuration_items():
+        for index, (name, config) in enumerate(configurations.items(), 1):
+            with configuration(progress_callback, name, config['algorithm'], index, len(configurations)):
+                yield name, config
+
+    iterator = configuration_items()
+    try:
+        return _run_comparison(data, indices, training_root, configurations, provenance,
+                               publish_latest=publish_latest, configuration_iterator=iterator)
+    finally:
+        iterator.close()
+
+
+def _run_comparison(data, indices, training_root, configurations, provenance, publish_latest=True,
+                    configuration_iterator=None):
     """Run all fixed configurations against five saved development folds.
 
     ``training_root`` owns local SQLite, batches and the success-only pointer.
@@ -219,7 +237,7 @@ def run_comparison(data, indices, training_root, configurations, provenance, pub
     tags = {f'provenance.{key}': str(value) for key, value in provenance.items()}
     tags.update({f'version.{key}': str(value) for key, value in versions.items()})
     # Cada configuración tiene un run padre y cinco ejecuciones hijas.
-    for config_id, config in configurations.items():
+    for config_id, config in configuration_iterator:
         folds, predictions, children = [], [], []
         with tracking.parent(batch_id, config_id, config['algorithm'], tags) as parent:
             run_ids[config_id] = {'parent': parent.info.run_id, 'children': children}

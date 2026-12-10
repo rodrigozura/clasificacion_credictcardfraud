@@ -1,24 +1,46 @@
-# Ejecutar las tres etapas de clasificadores
+# Reproducir preparación, desarrollo y evaluación final
+
+Con Python 3.12, dependencias instaladas y el CSV original en `../creditcard.csv`, desde la raíz del proyecto:
+
+```powershell
+python -m project_tools.reproduce
+```
+
+El comando ejecuta motores equivalentes a los notebooks, no los notebooks. El proceso incluye 110 ajustes de CV y tres finales; BART puede tardar horas. Una copia nueva no hace que test sea estadísticamente independiente. Un recibo global de test existente o malformado bloquea la reproducción completa; no lo borre ni reinicie. El recorrido real completo aún no se ejecutó en esta verificación.
+
+Para ejecutar etapas por separado, conserve el mismo identificador:
+
+```powershell
+python -m project_tools.reproduce --stage prepare --run-id profesor
+python -m project_tools.reproduce --stage 04 --run-id profesor
+python -m project_tools.reproduce --stage 05 --run-id profesor
+python -m project_tools.reproduce --stage 06 --run-id profesor
+```
+
+05 incluye las variantes adicionales. 06 selecciona las tres configuraciones únicas con mejor F1 medio finito de fraude en el CV nuevo, con desempate por identificador, antes de predecir test. CV y TEST se presentan en tablas separadas; los CSV quedan en `artifacts/reproduction/<run-id>/`. La comprobación sin entrenamiento es `python -m project_tools.reproduce --preflight`.
+
+<details>
+<summary>Ejecutor histórico de tres etapas de CV (no incluye test)</summary>
 
 Anoto que este comando de PowerShell, desde la raíz `creditcardfraud`, inicia **entrenamiento real**:
 
 ```powershell
-& '..\..\Parcial\.venv\Scripts\python.exe' -m project_tools.run_all_stages
+python -m project_tools.run_all_stages
 ```
 
 Puede tardar más de dos horas y consumir varios gigabytes; incluye BART sin reducir sus parámetros. Para consultar el plan sin iniciarlo uso el mismo intérprete:
 
 ```powershell
-& '..\..\Parcial\.venv\Scripts\python.exe' -m project_tools.run_all_stages --preflight
+python -m project_tools.run_all_stages --preflight
 ```
 
 `--preflight` comprueba rutas, metadatos JSON y recursos disponibles; no entrena ni crea la carpeta de ejecución. `ready: true` no vuelve a calcular las huellas de los datos ni garantiza que el trabajo termine. Para consultar las opciones disponibles, use:
 
 ```powershell
-& '..\..\Parcial\.venv\Scripts\python.exe' -m project_tools.run_all_stages --help
+python -m project_tools.run_all_stages --help
 ```
 
-La ruta del intérprete corresponde al entorno ya existente en este equipo. No hace falta abrir un servidor MLflow, kernel o navegador: el comando usa directamente los motores del proyecto y muestra su progreso en la consola.
+Use el entorno activado. No hace falta abrir un servidor MLflow, kernel o navegador: el comando usa directamente los motores del proyecto y muestra su progreso en la consola.
 
 ## Qué se ejecuta
 
@@ -38,7 +60,7 @@ Cada ejecución predeterminada vuelve a realizar **todas** las etapas y crea una
 El ajuste histórico de BART tardó unos 7.069 segundos, más 175 segundos de predicción. El límite predeterminado es de cuatro horas **por etapa**, y puede detener una ejecución legítimamente lenta. Para dar hasta seis horas por etapa:
 
 ```powershell
-& '..\..\Parcial\.venv\Scripts\python.exe' -m project_tools.run_all_stages --timeout-hours 6
+python -m project_tools.run_all_stages --timeout-hours 6
 ```
 
 El supervisor muestrea el RSS del árbol propio con un límite de 10 GiB, exige al menos 3 GiB de memoria disponible y 20 GiB de disco libre. Son controles periódicos, no límites absolutos impuestos por el sistema operativo. El mínimo de disco no garantiza que todo el trabajo quepa: se guardan modelos de lote y copias en artifacts de MLflow, sin ajustes adicionales por esas copias. Los resultados anteriores no se limpian automáticamente.
@@ -79,3 +101,5 @@ La consola informa la URI de SQLite privada y la ruta del CSV cuando termina. El
 Ante un error, límite o Ctrl+C se intenta detener únicamente el árbol de procesos propio y se conservan los archivos parciales. Si el sistema impide enumerar procesos, puede quedar algún descendiente no descubierto; revise el mensaje y los procesos antes de actuar. No se reintenta automáticamente: revise el error y el log antes de decidir si inicia otra ejecución completa, que tendrá otro identificador y otra base.
 
 La implementación pasó 53 pruebas sintéticas y simuladas, además de ayuda y preflight reales. Una revisión independiente contrastó los adaptadores con los motores originales y examinó el aislamiento, los eventos, las auditorías y la publicación final; no estableció un bloqueo determinista en el código revisado. **No se ejecutaron los 110 ajustes reales** como parte de esa verificación: el recorrido completo con los modelos nativos, incluido BART, queda pendiente de la ejecución manual del usuario. Las advertencias históricas de convergencia de BART y el problema histórico TRAIN-15 siguen abiertos; esta herramienta no reescribe sus pruebas.
+
+</details>

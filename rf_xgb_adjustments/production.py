@@ -111,7 +111,7 @@ def _batch_hashes(directory):
             if path.is_file() and path.name != 'manifest.json'}
 
 
-def run_adjustments(bundle, output_root=None, tracker=None, publish_latest=False):
+def run_adjustments(bundle, output_root=None, tracker=None, publish_latest=False, progress_callback=None):
     """Train six resolved configurations; publication is opt-in and audited."""
     _source_check(bundle)
     configs = bundle['configurations']
@@ -140,12 +140,14 @@ def run_adjustments(bundle, output_root=None, tracker=None, publish_latest=False
                 'test_fitted_transformed_or_predicted': False, 'std_ddof': 0}
     rows, runs = [], {}
     # Entrena las seis variantes, incluidos ambos originales reentrenados como controles.
-    for name, config in configs.items():
-        result = record_configuration(bundle['data'], bundle['indices'], name, config, batch, tracker, {}, metadata)
-        if name in ('rf_original_001', 'xgb_original_001'):
-            assert_reference_identity(result['oof'], pd.read_csv(bundle['references'][config['source_config_id']]))
-        rows.append({'config_id': name, 'algorithm': config['algorithm'], **result['summary']})
-        runs[name] = result['runs']
+    from project_tools.reproduction.progress import configuration
+    for index, (name, config) in enumerate(configs.items(), 1):
+        with configuration(progress_callback, name, config['algorithm'], index, len(configs)):
+            result = record_configuration(bundle['data'], bundle['indices'], name, config, batch, tracker, {}, metadata)
+            if name in ('rf_original_001', 'xgb_original_001'):
+                assert_reference_identity(result['oof'], pd.read_csv(bundle['references'][config['source_config_id']]))
+            rows.append({'config_id': name, 'algorithm': config['algorithm'], **result['summary']})
+            runs[name] = result['runs']
     # Las diferencias son frente a la referencia de cada familia, no una selección final.
     comparison = pd.DataFrame(rows).set_index('config_id')
     for name, config in configs.items():

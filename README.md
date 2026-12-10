@@ -2,9 +2,32 @@
 
 Este proyecto académico compara clasificadores mediante validación de desarrollo y seguimiento local en MLflow. Anoto que el test ya fue consumido: la evidencia guardada de tres modelos fue verificada mediante una recuperación separada, aunque la ejecución original falló después de predecir y su recibo sigue fallido.
 
+## Inicio rápido: reproducción completa
+
+Con Python 3.12, el entorno activado, las dependencias instaladas y el CSV original en `../creditcard.csv` (no incluido en el repositorio), ejecute desde la raíz del proyecto:
+
+```powershell
+python -m project_tools.reproduce
+```
+
+El comando genera un identificador de ejecución y ejecuta los motores equivalentes a los notebooks, no los notebooks mismos. Hace 110 ajustes de validación y tres ajustes finales; BART puede tardar horas. Una copia nueva no convierte el conjunto en estadísticamente independiente. Si existe un recibo global de test, incluso uno fallido o malformado, la ejecución completa se bloquea: esto ocurre en la computadora de los resultados históricos. No borre ni reinicie el recibo.
+
+Para etapas individuales, use el mismo identificador en orden:
+
+```powershell
+python -m project_tools.reproduce --stage prepare --run-id profesor
+python -m project_tools.reproduce --stage 04 --run-id profesor
+python -m project_tools.reproduce --stage 05 --run-id profesor
+python -m project_tools.reproduce --stage 06 --run-id profesor
+```
+
+La etapa 05 incluye las variantes adicionales. Antes de acceder a test, 06 selecciona las tres mejores configuraciones únicas por algoritmo y parámetros completos, ordenadas por el F1 medio finito de fraude de la **nueva** validación; los empates se resuelven por identificador. Las tablas de **CV** y **TEST** se imprimen por separado y sus CSV se guardan bajo `artifacts/reproduction/<run-id>/`. Para comprobar requisitos sin escribir ni entrenar, use `python -m project_tools.reproduce --preflight`.
+
+La implementación se ha comprobado con pruebas sintéticas; los 110 ajustes reales y los tres ajustes finales no se ejecutaron durante esta verificación. Véase la [guía de reproducción](docs/ejecutar_todas_las_etapas.md).
+
 El criterio académico adoptado después de observar la validación de desarrollo y antes de test es la mayor media aritmética del F1 de fraude (`Class = 1`) en los cinco folds agrupados comunes. F1 equilibra precisión y recall; accuracy y matriz de confusión también ayudan a interpretar. No es F1 macro, ponderado ni calculado sobre OOF agregado. Para repasar las métricas consulto el material de clase local, no incluido: `../../Teoria/Parte 2/utn_frt_ieyd_clase_X_classification - utn_frt_ieyd_clase_X_classification (1).pdf`, páginas físicas 41–45. En la página 45 la definición textual de recall repite por error la de precision: uso `recall = TP / (TP + FN)` y `precision = TP / (TP + FP)`.
 
-Al clonar obtengo código, notebooks con notas históricas y la [guía pública de las tres etapas](docs/ejecutar_todas_las_etapas.md), no los informes suplementarios locales. No versiono datos, modelos, bases locales ni artefactos generados: cada usuario descarga el CSV, prepara el entorno y genera los propios. Las imágenes externas y referencias a artefactos de los notebooks históricos pueden requerir archivos locales; sus identificadores describen corridas anteriores, no las nuevas. Algunas comprobaciones históricas opcionales requieren archivos históricos locales y pueden omitirse si faltan; no doy por corregido el fallo del ejecutor original ni por lista una evaluación final desde cero.
+Al clonar obtengo código, notebooks con notas históricas y la [guía pública](docs/ejecutar_todas_las_etapas.md), no los informes suplementarios locales. No versiono datos, modelos, bases locales ni artefactos generados: cada usuario descarga el CSV, prepara el entorno y genera los propios. Las imágenes externas y referencias a artefactos de los notebooks históricos pueden requerir archivos locales; sus identificadores describen corridas anteriores, no las nuevas. Algunas comprobaciones históricas opcionales requieren archivos históricos locales y pueden omitirse si faltan; el fallo histórico del ejecutor original no queda corregido por la nueva reproducción.
 
 ## Empezar
 
@@ -100,15 +123,7 @@ python -m rf_xgb_adjustments.execute --check-only
 
 ## Ejecución completa
 
-**Estos comandos sí ejecutan notebooks y entrenan modelos nuevos.** Los pasos 04 y 05 crean nuevos lotes y registros; pueden consumir mucho tiempo, memoria y disco. BART puede tardar horas. Ejecute en orden, desde la raíz:
-
-```powershell
-python scripts/execute_eda.py
-python scripts/execute_split.py
-python scripts/execute_preparation.py
-python scripts/execute_training.py
-python -m rf_xgb_adjustments.execute
-```
+Para una reproducción nueva de preparación, 04, 05 y 06 use el comando de [inicio rápido](#inicio-rápido-reproducción-completa). Los ejecutores históricos de notebooks son independientes y no constituyen esa reproducción completa.
 
 Uso cinco folds de desarrollo y 30 variables, con un escalador ajustado por separado en cada fold de entrenamiento; test no participa en la selección. La idea general de K-fold se repasa en el material de clase local no incluido `../../Teoria/Parte 1/utn_frt_ieyd_clase_x_metodo_muestreo - utn_frt_ieyd_clase_x_metodo_muestreo (1).pdf`, páginas físicas 19–20; los grupos y la cantidad de folds son decisiones del proyecto. El límite predeterminado de 04 es seis horas. En 05 el límite es dos horas y se controlan 10 GiB de RSS propio, 3 GiB de memoria disponible y 20 GiB de espacio libre. Los límites no aseguran que el proceso termine. El ejecutor de 05 usa el intérprete invocador y selecciona el último lote original validado; la auditoría de un ajuste guardado conserva la referencia a su lote original.
 

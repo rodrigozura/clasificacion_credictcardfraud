@@ -38,7 +38,7 @@ def load_current_inputs(root):
             'configurations': configurations, 'provenance': provenance}
 
 
-def run_stage001(root, paths, context=None):
+def run_stage001(root, paths, context=None, progress_callback=None):
     """Run the original comparison privately; an external audit is still required."""
     root = Path(root).resolve()
     if paths.full_pipeline_root != (root / 'artifacts/full_pipeline').resolve():
@@ -50,10 +50,11 @@ def run_stage001(root, paths, context=None):
     configs = context['configurations']
     if len(configs) != 9:
         raise ValueError('Expected nine original configurations')
-    result = _training_engine(root).run_comparison(
-        context['data'], context['indices'], training_root=paths.stage_root('001'),
-        configurations=configs, provenance=context['provenance'], publish_latest=False,
-    )
+    options = {'training_root': paths.stage_root('001'), 'configurations': configs,
+               'provenance': context['provenance'], 'publish_latest': False}
+    if progress_callback is not None:
+        options['progress_callback'] = progress_callback
+    result = _training_engine(root).run_comparison(context['data'], context['indices'], **options)
     manifest = result['manifest']
     batch = paths.validate_batch('001', manifest['batch_id'], result['batch_dir'])
     tracker = result['tracking']
@@ -156,7 +157,7 @@ def _input_snapshot(root, context, extra):
     return {str(path.resolve()): _hash(path) for path in sorted(set(paths))}
 
 
-def run_stage002(root, paths, stage001_result):
+def run_stage002(root, paths, stage001_result, progress_callback=None):
     """Run native adjustments against fresh Stage 001 references and its tracker."""
     root = Path(root).resolve()
     batch, original, tracker = _bound_stage(root, paths, stage001_result, '001')
@@ -179,8 +180,10 @@ def run_stage002(root, paths, stage001_result):
               'references': references, 'provenance': context['provenance'],
               'source_snapshot': snapshot, 'reference_runs': {key: original['run_ids'][key] for key in references},
               'versions': original['versions']}
-    manifest = production.run_adjustments(bundle, output_root=paths.stage_root('002'),
-                                          tracker=tracker, publish_latest=False)
+    options = {'output_root': paths.stage_root('002'), 'tracker': tracker, 'publish_latest': False}
+    if progress_callback is not None:
+        options['progress_callback'] = progress_callback
+    manifest = production.run_adjustments(bundle, **options)
     new_batch = paths.validate_batch('002', manifest['batch_id'], manifest['batch_dir'])
     if (manifest['source_batch_id'] != original['batch_id'] or manifest['configurations'] != configurations or
             manifest['reference_runs'] != bundle['reference_runs'] or manifest['source_snapshot'] != snapshot or
@@ -198,7 +201,7 @@ def run_stage002(root, paths, stage001_result):
             'audit_status': 'saved_pending_audit'}
 
 
-def run_stage003(root, paths, stage001_result, stage002_result):
+def run_stage003(root, paths, stage001_result, stage002_result, progress_callback=None):
     """Record the seven declared variants using only the two fresh batches."""
     root = Path(root).resolve()
     batch1, first, tracker = _bound_stage(root, paths, stage001_result, '001')
@@ -261,30 +264,32 @@ def run_stage003(root, paths, stage001_result, stage002_result):
     batch = paths.validate_batch('003', batch_id, paths.stage_root('003') / 'batches' / batch_id)
     batch.mkdir(parents=True, exist_ok=False)
     rows, runs, artifacts = [], {}, {}
-    for name, config in configs.items():
-        ref = references[name]
-        metadata = {'source_batch_id': first['batch_id'], 'reference_batch_id': ref['batch_id'],
-                    'reference_parent_run_id': ref['run_ids']['parent'], 'reference_runs': ref['run_ids'],
-                    'provenance': context['provenance'], 'versions': first['versions']}
-        result = tracking.record_configuration(context['data'], context['indices'], name, config,
-                                               batch, tracker, metadata)
-        runs[name] = result['runs']
-        for metric in ('accuracy', 'precision', 'recall', 'f1'):
-            for suffix in ('mean', 'std'):
-                value = result['summary'][f'cv_{metric}_{suffix}']
-                if not math.isfinite(value):
-                    raise ValueError('Stage 003 metric is not finite')
-        rows.append({'config_id': name, 'algorithm': config['algorithm'], **result['summary']})
-        expected_files = [batch / f'{name}_oof.csv', batch / f'{name}_folds.csv',
-                          batch / f'{name}_oof_confusion.png']
-        for fold in range(5):
-            fold_dir = batch / name / f'fold_{fold}'
-            expected_files.extend(fold_dir / filename for filename in
-                                  ('pipeline.pkl', 'fold_evidence.json', 'confusion_matrix.png'))
-        for path in expected_files:
-            if not path.is_file() or not path.resolve().is_relative_to(batch):
-                raise ValueError('Missing or foreign Stage 003 artifact')
-            artifacts[str(path.relative_to(batch))] = _hash(path)
+    from project_tools.reproduction.progress import configuration
+    for index, (name, config) in enumerate(configs.items(), 1):
+        with configuration(progress_callback, name, config['algorithm'], index, len(configs)):
+            ref = references[name]
+            metadata = {'source_batch_id': first['batch_id'], 'reference_batch_id': ref['batch_id'],
+                        'reference_parent_run_id': ref['run_ids']['parent'], 'reference_runs': ref['run_ids'],
+                        'provenance': context['provenance'], 'versions': first['versions']}
+            result = tracking.record_configuration(context['data'], context['indices'], name, config,
+                                                   batch, tracker, metadata)
+            runs[name] = result['runs']
+            for metric in ('accuracy', 'precision', 'recall', 'f1'):
+                for suffix in ('mean', 'std'):
+                    value = result['summary'][f'cv_{metric}_{suffix}']
+                    if not math.isfinite(value):
+                        raise ValueError('Stage 003 metric is not finite')
+            rows.append({'config_id': name, 'algorithm': config['algorithm'], **result['summary']})
+            expected_files = [batch / f'{name}_oof.csv', batch / f'{name}_folds.csv',
+                              batch / f'{name}_oof_confusion.png']
+            for fold in range(5):
+                fold_dir = batch / name / f'fold_{fold}'
+                expected_files.extend(fold_dir / filename for filename in
+                                      ('pipeline.pkl', 'fold_evidence.json', 'confusion_matrix.png'))
+            for path in expected_files:
+                if not path.is_file() or not path.resolve().is_relative_to(batch):
+                    raise ValueError('Missing or foreign Stage 003 artifact')
+                artifacts[str(path.relative_to(batch))] = _hash(path)
     new_ids = _verify_runs(runs, configs)
     if new_ids & (_verify_runs(first['run_ids'], first['configurations']) |
                   _verify_runs(second['run_ids'], second['configurations'])):
