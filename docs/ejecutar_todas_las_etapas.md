@@ -11,10 +11,10 @@ El comando ejecuta motores equivalentes a los notebooks, no los notebooks. El pr
 Para ejecutar etapas por separado, conserve el mismo identificador:
 
 ```powershell
-python -m project_tools.reproduce --stage prepare --run-id profesor
-python -m project_tools.reproduce --stage 04 --run-id profesor
-python -m project_tools.reproduce --stage 05 --run-id profesor
-python -m project_tools.reproduce --stage 06 --run-id profesor
+python -m project_tools.reproduce --stage prepare --run-id test
+python -m project_tools.reproduce --stage 04 --run-id test
+python -m project_tools.reproduce --stage 05 --run-id test
+python -m project_tools.reproduce --stage 06 --run-id test
 ```
 
 05 incluye las variantes adicionales. 06 selecciona las tres configuraciones únicas con mejor F1 medio finito de fraude en el CV nuevo, con desempate por identificador, antes de predecir test. CV y TEST se presentan en tablas separadas; los CSV quedan en `artifacts/reproduction/<run-id>/`. La comprobación sin entrenamiento es `python -m project_tools.reproduce --preflight`.

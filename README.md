@@ -37,10 +37,10 @@ python -m project_tools.reproduce --preflight
 Use el mismo identificador y respete el orden:
 
 ```powershell
-python -m project_tools.reproduce --stage prepare --run-id profesor
-python -m project_tools.reproduce --stage 04 --run-id profesor
-python -m project_tools.reproduce --stage 05 --run-id profesor
-python -m project_tools.reproduce --stage 06 --run-id profesor
+python -m project_tools.reproduce --stage prepare --run-id test
+python -m project_tools.reproduce --stage 04 --run-id test
+python -m project_tools.reproduce --stage 05 --run-id test
+python -m project_tools.reproduce --stage 06 --run-id test
 ```
 
 El programa informa el inicio y la finalización de cada configuración. La etapa 05 incluye siete variantes adicionales. Antes de acceder a test, 06 selecciona tres configuraciones únicas por algoritmo y parámetros completos, según el F1 medio de fraude de la nueva validación cruzada; los empates se resuelven por identificador. Se presentan tablas separadas de **CV** (22 configuraciones) y **TEST** (tres configuraciones), con CSV en `artifacts/reproduction/<run-id>/`. MLflow es opcional para inspección; no es necesario para ejecutar ni para consultar estas tablas.
